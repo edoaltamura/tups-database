@@ -43,6 +43,9 @@ class EnergyErrorHistogramGrid:
                 "nre_shift": NRE_H6_LINEAR,
                 "fci": FCI_LINEAR_H6,
                 "ucc_filename": "min_H6_linear_ucc_2",
+                "delta_min": 1e-7,
+                "delta_max": 0.2,
+                "n_bins": 80,
             },
             "triangular": {
                 "title": r"Triangular H$_6$",
@@ -51,13 +54,11 @@ class EnergyErrorHistogramGrid:
                 "nre_shift": NRE_H6_TRIANGULAR,
                 "fci": FCI_TRIANGULAR_H6,
                 "ucc_filename": "min_H6_triangular_ucc_2",
+                "delta_min": 1e-5,
+                "delta_max": 0.2,
+                "n_bins": 80,
             },
         }
-
-        # Bin settings for ΔE (Ha)
-        self.delta_min = 1e-7
-        self.delta_max = 0.5
-        self.n_bins = 100
 
         self._apply_style(plot_style)
 
@@ -77,13 +78,13 @@ class EnergyErrorHistogramGrid:
     # ---------- Data loading & preprocessing ----------
 
     def _load_series(
-        self,
-        base_dir: str,
-        prefix: str,
-        L_values: Iterable[int],
-        ucc_filename: str,
-        nre_shift: float,
-        fci_value: float,
+            self,
+            base_dir: str,
+            prefix: str,
+            L_values: Iterable[int],
+            ucc_filename: str,
+            nre_shift: float,
+            fci_value: float,
     ) -> Dict[str, Dict[str, np.ndarray] | np.ndarray]:
         """
         Load multiple 1D datasets (per L plus a UCC series) from text files,
@@ -114,16 +115,6 @@ class EnergyErrorHistogramGrid:
 
         return series
 
-    def _make_bins(self) -> np.ndarray:
-        """
-        Log-spaced bin edges for ΔE (positive energy errors).
-        """
-        return np.logspace(
-            np.log10(self.delta_min),
-            np.log10(self.delta_max),
-            self.n_bins
-        )
-
     @staticmethod
     def _histogram_density(data: np.ndarray, bins: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """
@@ -137,11 +128,11 @@ class EnergyErrorHistogramGrid:
 
         if data.size == 0:
             counts = np.zeros(len(bins) - 1)
-            widths = np.diff(bins)
+            widths = np.abs(np.log10(bins[:-1] / bins[1:]))
             centers = np.sqrt(bins[:-1] * bins[1:])
             return centers, counts  # all zero
         counts, _ = np.histogram(data, bins=bins)
-        widths = np.diff(bins)
+        widths = np.abs(np.log10(bins[:-1] / bins[1:]))
         N = data.size
         density = counts / (widths * N)
 
@@ -157,7 +148,7 @@ class EnergyErrorHistogramGrid:
         fig, axes = plt.subplots(
             3, 2,
             figsize=figsize,
-            sharex=True,
+            sharex='col',
             sharey=True,
             constrained_layout=True
         )
@@ -170,12 +161,12 @@ class EnergyErrorHistogramGrid:
         axes[0, 1].set_title(self.geometries["triangular"]["title"])
 
         # X-labels only on bottom row
-        axes[2, 0].set_xlabel(r"$\delta E = E\,/\, E_{\mathrm{FCI}} - 1$ [-]")
-        axes[2, 1].set_xlabel(r"$\delta E = E\,/\, E_{\mathrm{FCI}} - 1$ [-]")
+        axes[2, 0].set_xlabel(r"$\delta E = E\,/\, E_{\mathrm{FCI}} - 1$")
+        axes[2, 1].set_xlabel(r"$\delta E = E\,/\, E_{\mathrm{FCI}} - 1$")
 
         # Y-labels for each row (left column)
         for i, variant_label in enumerate(self.tups_variants.keys()):
-            axes[i, 0].set_ylabel(r"Frequency / $\delta E_{\rm bin-width}$")
+            axes[i, 0].set_ylabel(r"Frequency / $\delta \log_{10}E_{\rm binwidth}$")
 
         # Log scales and grid
         for i in range(3):
@@ -186,12 +177,12 @@ class EnergyErrorHistogramGrid:
                 ax.grid(True, linestyle=":", alpha=0.4)
 
     def _plot_geometry_column(
-        self,
-        axes: np.ndarray,
-        col_index: int,
-        geom_key: str,
-        L_values: Iterable[int],
-        bins: np.ndarray,
+            self,
+            axes: np.ndarray,
+            col_index: int,
+            geom_key: str,
+            L_values: Iterable[int],
+            bins: np.ndarray,
     ) -> np.ndarray:
         """
         Plot all tUPS variants and UCCSD for a given geometry in one column.
@@ -227,9 +218,9 @@ class EnergyErrorHistogramGrid:
                 np.zeros_like(ucc_dens),
                 ucc_dens,
                 step="mid",
-                facecolor="grey",
-                alpha=0.8,
-                zorder=0,
+                facecolor="black",
+                alpha=0.85,
+                zorder=10,
                 label="UCCSD" if row_idx == 0 else None,  # avoid duplicated legend text
             )
 
@@ -238,27 +229,26 @@ class EnergyErrorHistogramGrid:
 
             if row_idx == 0:
                 axes[row_idx, col_index].legend(
-                    title=variant_label,
-                    ncol=3,
-                    loc="upper center",
+                    ncol=1,
+                    loc="center left",
                     fontsize="small",
-                    title_fontsize="small",
+                    title_fontsize="medium",
                 )
-            else:
-                axes[row_idx, col_index].text(0.5, 0.98, variant_label,
-                                 horizontalalignment='center',
-                                 verticalalignment='top',
-                                fontsize="small",
-                                 transform = axes[row_idx, col_index].transAxes)
+
+            axes[row_idx, col_index].text(0.1, 0.95, variant_label,
+                                          horizontalalignment='left',
+                                          verticalalignment='top',
+                                          fontsize="medium",
+                                          transform=axes[row_idx, col_index].transAxes)
 
         return ucc_arr
 
     def _annotate_stats(
-        self,
-        ax: plt.Axes,
-        ucc_deltas: np.ndarray,
-        color: str = "k",
-        label_prefix: str = "UCCSD",
+            self,
+            ax: plt.Axes,
+            ucc_deltas: np.ndarray,
+            color: str = "k",
+            label_prefix: str = "UCCSD",
     ) -> None:
         return
         """
@@ -281,8 +271,8 @@ class EnergyErrorHistogramGrid:
         mean_mha = mean_val * 1e3
         med_mha = med_val * 1e3
         text = (
-            rf"{label_prefix} $\mu \approx {mean_mha:.1f}$ mHa" + "\n" +
-            rf"median $\approx {med_mha:.1f}$ mHa"
+                rf"{label_prefix} $\mu \approx {mean_mha:.1f}$ mHa" + "\n" +
+                rf"median $\approx {med_mha:.1f}$ mHa"
         )
 
         # Place text in the upper-right corner of the axis
@@ -304,10 +294,13 @@ class EnergyErrorHistogramGrid:
         fig, axes = self._build_figure()
         self._setup_axes(axes)
 
-        bins = self._make_bins()
-        L_values = range(1, 7)
-
         # Left column: linear
+        bins = np.logspace(
+            np.log10(self.geometries["linear"]["delta_min"]),
+            np.log10(self.geometries["linear"]["delta_max"]),
+            self.geometries["linear"]["n_bins"]
+        )
+        L_values = range(1, 7)
         ucc_linear = self._plot_geometry_column(
             axes=axes,
             col_index=0,
@@ -317,6 +310,12 @@ class EnergyErrorHistogramGrid:
         )
 
         # Right column: triangular
+
+        bins = np.logspace(
+            np.log10(self.geometries["triangular"]["delta_min"]),
+            np.log10(self.geometries["triangular"]["delta_max"]),
+            self.geometries["triangular"]["n_bins"]
+        )
         ucc_triangular = self._plot_geometry_column(
             axes=axes,
             col_index=1,
