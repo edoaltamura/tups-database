@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.patheffects as mpe
 from pathlib import Path
 from typing import Dict, Iterable, Tuple
 
@@ -143,7 +144,7 @@ class EnergyErrorHistogramGrid:
     # ---------- Figure creation & plotting ----------
 
     @staticmethod
-    def _build_figure(figsize=(3.321 * 2 * 0.75, 3.0 * 3 * 0.75)) -> Tuple[plt.Figure, np.ndarray]:
+    def _build_figure(figsize=(3.321 * 2 * 0.7, 3.0 * 3 * 0.7)) -> Tuple[plt.Figure, np.ndarray]:
         """Create the 3x2 grid figure and return (fig, axes)."""
         fig, axes = plt.subplots(
             3, 2,
@@ -199,30 +200,49 @@ class EnergyErrorHistogramGrid:
             fci_value=geom["fci"],
         )
 
+        pe1 = [mpe.Stroke(linewidth=2, foreground='white'),
+               mpe.Stroke(foreground='grey', alpha=1),
+               mpe.Normal()]
+
         # Plot tUPS variants row-wise
         variant_order = list(self.tups_variants.keys())
         for row_idx, variant_label in enumerate(variant_order):
             ax = axes[row_idx, col_index]
             tups_dict: Dict[str, np.ndarray] = series[variant_label]  # type: ignore[assignment]
+            i = 0
             for L_label, arr in tups_dict.items():
                 centers, dens = self._histogram_density(arr, bins)
-                ax.step(centers, dens, where="mid", label=L_label, zorder=1, alpha=0.8, lw=1)
+                line = ax.step(centers, dens, where="mid", label=L_label, zorder=8 - i, alpha=0.9, lw=1.2, path_effects=pe1)[0]
+                ax.fill_between(
+                    centers,
+                    np.zeros_like(dens),
+                    dens,
+                    facecolor=line.get_color(),
+                    step="mid",
+                    alpha=0.15,
+                    zorder=8 - i,
+                )
+                i += 1
+
+                ax.scatter([np.min(centers[dens > 0])], [30], marker="v", fc=line.get_color(), ec='none')
 
         # UCCSD filled histogram in all rows
         ucc_arr: np.ndarray = series["UCCSD"]  # type: ignore[assignment]
         ucc_centers, ucc_dens = self._histogram_density(ucc_arr, bins)
         for row_idx in range(3):
             ax = axes[row_idx, col_index]
+            ax.step(ucc_centers, ucc_dens, where="mid", label="UCCSD", zorder=11, alpha=1, lw=1.2, color='black', path_effects=pe1)
             ax.fill_between(
                 ucc_centers,
                 np.zeros_like(ucc_dens),
                 ucc_dens,
                 step="mid",
-                facecolor="black",
+                facecolor="grey",
                 alpha=0.85,
                 zorder=10,
-                label="UCCSD" if row_idx == 0 else None,  # avoid duplicated legend text
+                # label="UCCSD" if row_idx == 0 else None,  # avoid duplicated legend text
             )
+            ax.scatter([np.min(ucc_centers[ucc_dens > 0])], [30], marker="v", fc="black", ec='none')
 
         # Legends
         for row_idx, variant_label in enumerate(variant_order):
@@ -235,7 +255,7 @@ class EnergyErrorHistogramGrid:
                     title_fontsize="medium",
                 )
 
-            axes[row_idx, col_index].text(0.1, 0.95, variant_label,
+            axes[row_idx, col_index].text(0.1, 0.90, variant_label,
                                           horizontalalignment='left',
                                           verticalalignment='top',
                                           fontsize="medium",
@@ -250,7 +270,6 @@ class EnergyErrorHistogramGrid:
             color: str = "k",
             label_prefix: str = "UCCSD",
     ) -> None:
-        return
         """
         Annotate mean and median ΔE for UCCSD on a given axis (bottom row).
         Draw vertical dashed/dotted lines and a text box.
@@ -262,30 +281,33 @@ class EnergyErrorHistogramGrid:
 
         mean_val = float(np.mean(data))
         med_val = float(np.median(data))
+        min_val = float(np.nanmin(data))
 
         # Vertical lines
-        ax.axvline(mean_val, color=color, linestyle="--", linewidth=1, zorder=2)
-        ax.axvline(med_val, color=color, linestyle=":", linewidth=1, zorder=2)
+        ax.text(min_val, 10, r"v",
+                                      horizontalalignment='center',
+                                      verticalalignment='bottom',
+                                      fontsize="small")
 
         # Annotate in mHa for readability
-        mean_mha = mean_val * 1e3
-        med_mha = med_val * 1e3
-        text = (
-                rf"{label_prefix} $\mu \approx {mean_mha:.1f}$ mHa" + "\n" +
-                rf"median $\approx {med_mha:.1f}$ mHa"
-        )
-
-        # Place text in the upper-right corner of the axis
-        ax.text(
-            0.98,
-            0.98,
-            text,
-            transform=ax.transAxes,
-            ha="right",
-            va="top",
-            fontsize="x-small",
-            bbox=dict(boxstyle="round", facecolor="white", alpha=0.8, edgecolor="none"),
-        )
+        # mean_mha = mean_val * 1e3
+        # med_mha = med_val * 1e3
+        # text = (
+        #         rf"{label_prefix} $\mu \approx {mean_mha:.1f}$ mHa" + "\n" +
+        #         rf"median $\approx {med_mha:.1f}$ mHa"
+        # )
+        #
+        # # Place text in the upper-right corner of the axis
+        # ax.text(
+        #     0.98,
+        #     0.98,
+        #     text,
+        #     transform=ax.transAxes,
+        #     ha="right",
+        #     va="top",
+        #     fontsize="x-small",
+        #     bbox=dict(boxstyle="round", facecolor="white", alpha=0.8, edgecolor="none"),
+        # )
 
     # ---------- Public API ----------
 
@@ -325,16 +347,16 @@ class EnergyErrorHistogramGrid:
         )
 
         # Add mean/median annotations on bottom row (tUPS-oo3-pp) for each geometry
-        self._annotate_stats(
-            ax=axes[2, 0],
-            ucc_deltas=ucc_linear,
-            label_prefix="UCCSD (linear)",
-        )
-        self._annotate_stats(
-            ax=axes[2, 1],
-            ucc_deltas=ucc_triangular,
-            label_prefix="UCCSD (triangular)",
-        )
+        # self._annotate_stats(
+        #     ax=axes[2, 0],
+        #     ucc_deltas=ucc_linear,
+        #     label_prefix="UCCSD (linear)",
+        # )
+        # self._annotate_stats(
+        #     ax=axes[2, 1],
+        #     ucc_deltas=ucc_triangular,
+        #     label_prefix="UCCSD (triangular)",
+        # )
 
         return fig, axes
 
