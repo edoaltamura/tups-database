@@ -55,22 +55,33 @@ class TestShapeConsistency(unittest.TestCase):
     """Ensure that minima energies and overlap matrices have matching shapes."""
 
     def test_minima_overlap_shapes_match(self):
-        for minima, overlaps in PAIRS:
-            minima_path = PARENT / minima
-            overlaps_path = PARENT / overlaps
+        with open(PARENT / "test" / "report_shapes_CI_GENERATED.log", 'w') as report:
+            print("# Mismatching shapes", file=report)
 
-            shape_minima = read_minima_energies(minima_path).to_numpy().shape
-            shape_overlaps = read_overlaps(overlaps_path).to_numpy().shape
+            for minima, overlaps in PAIRS:
+                minima_path = PARENT / minima
+                overlaps_path = PARENT / overlaps
 
-            self.assertEqual(
-                shape_minima,
-                shape_overlaps,
-                msg=(
-                    f"Shape mismatch for pair:\n"
-                    f"  minima:   {minima}  -> {shape_minima}\n"
-                    f"  overlaps: {overlaps} -> {shape_overlaps}"
-                ),
-            )
+                shape_minima = read_minima_energies(minima_path).to_numpy().shape
+                shape_overlaps = read_overlaps(overlaps_path).to_numpy().shape
+
+                self.assertEqual(
+                    shape_minima,
+                    shape_overlaps,
+                    msg=(
+                        f"Shape mismatch for pair:\n"
+                        f"\tminima:   {minima}  -> {shape_minima}\n"
+                        f"\toverlaps: {overlaps} -> {shape_overlaps}"
+                    ),
+                )
+
+                if shape_minima != shape_overlaps:
+                    print(
+                        (f"Shape mismatch for pair:\n"
+                         f"\tminima:   {minima}  -> {shape_minima}\n"
+                         f"\toverlaps: {overlaps} -> {shape_overlaps}"),
+                        file=report, end='\n'
+                    )
 
 
 if __name__ == "__main__":
