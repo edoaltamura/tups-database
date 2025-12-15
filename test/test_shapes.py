@@ -49,7 +49,7 @@ PAIRS = [
     ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L6", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L6"),
 ]
 
-PARENT = Path("..")
+PARENT = Path(__file__).parent
 
 class TestShapeConsistency(unittest.TestCase):
     """Ensure that minima energies and overlap matrices have matching shapes."""
