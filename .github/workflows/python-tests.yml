@@ -59,9 +59,9 @@ jobs:
           
           exit $overall_status
 
-      - name: Upload test report artifact
-        if: always()  # upload even if tests fail
+      - name: Upload per-file test reports
+        if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: unittest-report
-          path: test/unittest_report.txt
+          name: per-file-test-reports
+          path: test_reports/
