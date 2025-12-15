@@ -1,0 +1,77 @@
+from pathlib import Path
+import unittest
+
+from read import read_overlaps, read_minima_energies
+
+
+PAIRS = [
+    ("gmin_minima/H6_linear/min_H6_linear_2_L1", "fci_overlaps/H6_linear/overlap_H6_linear_2_L1"),
+    ("gmin_minima/H6_linear/min_H6_linear_2_L2", "fci_overlaps/H6_linear/overlap_H6_linear_2_L2"),
+    ("gmin_minima/H6_linear/min_H6_linear_2_L3", "fci_overlaps/H6_linear/overlap_H6_linear_2_L3"),
+    ("gmin_minima/H6_linear/min_H6_linear_2_L4", "fci_overlaps/H6_linear/overlap_H6_linear_2_L4"),
+    ("gmin_minima/H6_linear/min_H6_linear_2_L5", "fci_overlaps/H6_linear/overlap_H6_linear_2_L5"),
+    ("gmin_minima/H6_linear/min_H6_linear_2_L6", "fci_overlaps/H6_linear/overlap_H6_linear_2_L6"),
+
+    ("gmin_minima/H6_linear/min_oo3_H6_linear_2_L1", "fci_overlaps/H6_linear/overlap_oo3_H6_linear_2_L1"),
+    ("gmin_minima/H6_linear/min_oo3_H6_linear_2_L2", "fci_overlaps/H6_linear/overlap_oo3_H6_linear_2_L2"),
+    ("gmin_minima/H6_linear/min_oo3_H6_linear_2_L3", "fci_overlaps/H6_linear/overlap_oo3_H6_linear_2_L3"),
+    ("gmin_minima/H6_linear/min_oo3_H6_linear_2_L4", "fci_overlaps/H6_linear/overlap_oo3_H6_linear_2_L4"),
+    ("gmin_minima/H6_linear/min_oo3_H6_linear_2_L5", "fci_overlaps/H6_linear/overlap_oo3_H6_linear_2_L5"),
+    ("gmin_minima/H6_linear/min_oo3_H6_linear_2_L6", "fci_overlaps/H6_linear/overlap_oo3_H6_linear_2_L6"),
+
+    ("gmin_minima/H6_linear/min_pp_oo3_H6_linear_2_L1", "fci_overlaps/H6_linear/overlap_pp_oo3_H6_linear_2_L1"),
+    ("gmin_minima/H6_linear/min_pp_oo3_H6_linear_2_L2", "fci_overlaps/H6_linear/overlap_pp_oo3_H6_linear_2_L2"),
+    ("gmin_minima/H6_linear/min_pp_oo3_H6_linear_2_L3", "fci_overlaps/H6_linear/overlap_pp_oo3_H6_linear_2_L3"),
+    ("gmin_minima/H6_linear/min_pp_oo3_H6_linear_2_L4", "fci_overlaps/H6_linear/overlap_pp_oo3_H6_linear_2_L4"),
+    ("gmin_minima/H6_linear/min_pp_oo3_H6_linear_2_L5", "fci_overlaps/H6_linear/overlap_pp_oo3_H6_linear_2_L5"),
+    ("gmin_minima/H6_linear/min_pp_oo3_H6_linear_2_L6", "fci_overlaps/H6_linear/overlap_pp_oo3_H6_linear_2_L6"),
+
+
+    ("gmin_minima/H6_triangular/min_H6_triangular_2_L1", "fci_overlaps/H6_triangular/overlap_H6_triangular_2_L1"),
+    ("gmin_minima/H6_triangular/min_H6_triangular_2_L2", "fci_overlaps/H6_triangular/overlap_H6_triangular_2_L2"),
+    ("gmin_minima/H6_triangular/min_H6_triangular_2_L3", "fci_overlaps/H6_triangular/overlap_H6_triangular_2_L3"),
+    ("gmin_minima/H6_triangular/min_H6_triangular_2_L4", "fci_overlaps/H6_triangular/overlap_H6_triangular_2_L4"),
+    ("gmin_minima/H6_triangular/min_H6_triangular_2_L5", "fci_overlaps/H6_triangular/overlap_H6_triangular_2_L5"),
+    ("gmin_minima/H6_triangular/min_H6_triangular_2_L6", "fci_overlaps/H6_triangular/overlap_H6_triangular_2_L6"),
+
+    ("gmin_minima/H6_triangular/min_oo3_H6_triangular_2_L1", "fci_overlaps/H6_triangular/overlap_oo3_H6_triangular_2_L1"),
+    ("gmin_minima/H6_triangular/min_oo3_H6_triangular_2_L2", "fci_overlaps/H6_triangular/overlap_oo3_H6_triangular_2_L2"),
+    ("gmin_minima/H6_triangular/min_oo3_H6_triangular_2_L3", "fci_overlaps/H6_triangular/overlap_oo3_H6_triangular_2_L3"),
+    ("gmin_minima/H6_triangular/min_oo3_H6_triangular_2_L4", "fci_overlaps/H6_triangular/overlap_oo3_H6_triangular_2_L4"),
+    ("gmin_minima/H6_triangular/min_oo3_H6_triangular_2_L5", "fci_overlaps/H6_triangular/overlap_oo3_H6_triangular_2_L5"),
+    ("gmin_minima/H6_triangular/min_oo3_H6_triangular_2_L6", "fci_overlaps/H6_triangular/overlap_oo3_H6_triangular_2_L6"),
+
+    ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L1", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L1"),
+    ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L2", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L2"),
+    ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L3", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L3"),
+    ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L4", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L4"),
+    ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L5", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L5"),
+    ("gmin_minima/H6_triangular/min_pp_oo3_H6_triangular_2_L6", "fci_overlaps/H6_triangular/overlap_pp_oo3_H6_triangular_2_L6"),
+]
+
+PARENT = Path("..")
+
+class TestShapeConsistency(unittest.TestCase):
+    """Ensure that minima energies and overlap matrices have matching shapes."""
+
+    def test_minima_overlap_shapes_match(self):
+        for minima, overlaps in PAIRS:
+            minima_path = PARENT / minima
+            overlaps_path = PARENT / overlaps
+
+            shape_minima = read_minima_energies(minima_path).to_numpy().shape
+            shape_overlaps = read_overlaps(overlaps_path).to_numpy().shape
+
+            self.assertEqual(
+                shape_minima,
+                shape_overlaps,
+                msg=(
+                    f"Shape mismatch for pair:\n"
+                    f"  minima:   {minima}  -> {shape_minima}\n"
+                    f"  overlaps: {overlaps} -> {shape_overlaps}"
+                ),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

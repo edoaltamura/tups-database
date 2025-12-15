@@ -1,0 +1,40 @@
+name: Python unit tests
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies (if requirements.txt exists)
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Run unit tests and save report to /test
+        run: |
+          mkdir -p test
+          # Ensure the job still fails if tests fail, but log is saved
+          set -o pipefail
+          python -m unittest discover -s test -p "test_*.py" 2>&1 | tee test/unittest_report.txt
+
+      - name: Upload test report artifact
+        if: always()  # upload even if tests fail
+        uses: actions/upload-artifact@v6
+        with:
+          name: unittest-report
+          path: test/unittest_report.txt

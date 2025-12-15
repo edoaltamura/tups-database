@@ -23,6 +23,7 @@ LINEAR_OVERLAP_DIR = "fci_overlaps/H6_linear"
 TRIANGULAR_OVERLAP_DIR = "fci_overlaps/H6_triangular"
 
 
+
 class EnergyErrorHistogramGrid:
     """
     Plot histograms of energy errors ΔE = E - E_FCI for different tUPS variants and geometries.
@@ -111,11 +112,14 @@ class EnergyErrorHistogramGrid:
             for L in L_values:
                 path = Path(base_dir) / f"{variant_prefix}_{prefix}_2_L{L}"
                 energies = np.genfromtxt(path.as_posix()).T[0] + nre_shift
-                delta_e = np.ravel(energies - fci_value) / np.abs(fci_value)  # ΔE = E / E_FCI - 1
+                delta_e = np.ravel(energies - fci_value) / np.abs(fci_value)
 
                 path = Path(overlap_dir) / f"{variant_prefix}_{prefix}_2_L{L}".replace("min", "overlap")
-                overlap = np.loadtxt(path.as_posix(), delimiter=',', dtype=str)[:-1].astype(float)
-                series[variant_label][fr"$L={L}$_o"] = (delta_e, 1/(1-overlap))
+                overlap = np.genfromtxt(path.as_posix(), delimiter=',')
+                series[variant_label][fr"$L={L}$"] = (delta_e, 1. - overlap)
+
+                if delta_e.shape != overlap.shape:
+                    print("!!!", path, delta_e.shape, overlap.shape)
 
         return series
 
@@ -145,7 +149,7 @@ class EnergyErrorHistogramGrid:
 
         # Y-labels for each row (left column)
         for i, variant_label in enumerate(self.tups_variants.keys()):
-            axes[i, 0].set_ylabel(r"$\langle \Psi\,|\, \Psi_{\mathrm{FCI}} \rangle$")
+            axes[i, 0].set_ylabel(r"$1 - \langle \Psi\,|\, \Psi_{\mathrm{FCI}} \rangle$")
 
 
         # Log scales and grid
@@ -190,25 +194,33 @@ class EnergyErrorHistogramGrid:
             ax = axes[row_idx, col_index]
             tups_dict: Dict[str, np.ndarray] = series[variant_label]  # type: ignore[assignment]
             i = 0
-            for L_label, arr in tups_dict.items():
+            for L_label, (x, y) in tups_dict.items():
                 try:
-                    ax.plot(*arr, marker=',', ls='none')
+                    line = ax.plot(x, y, marker=',', ls='none')[0]
+                    if len(y) > 3:
+                        sortkey = np.argsort(y)
+                        ax.scatter(x[sortkey][-3:], y[sortkey][-3:], marker=".", fc="none", ec=line.get_color())
+                        ax.scatter(x[sortkey][:3], y[sortkey][:3], marker=".", ec="none", fc=line.get_color(), label=L_label)
+                        print(L_label, variant_label, geom_key)
+                        print(f"\tWorst 3 overlaps:", 1 - y[sortkey][-3:])
+                        print(f"\tBest 3 overlaps:", 1 - y[sortkey][:3])
+                    else:
+                        print(L_label, variant_label, geom_key)
+                        print(f"\tUnsorted overlaps:", 1 - y)
                 except:
                     pass
                 i += 1
 
-                # ax.scatter([np.min(centers[dens > 0])], [30], marker="v", fc=line.get_color(), ec='none')
-
         # Legends
         for row_idx, variant_label in enumerate(variant_order):
 
-            if row_idx == 0:
-                axes[row_idx, col_index].legend(
-                    ncol=1,
-                    loc="center left",
-                    fontsize="small",
-                    title_fontsize="medium",
-                )
+            # if row_idx == 0:
+            axes[row_idx, col_index].legend(
+                ncol=2,
+                loc="lower right",
+                fontsize="small",
+                title_fontsize="medium",
+            )
 
             axes[row_idx, col_index].text(0.1, 0.90, variant_label,
                                           horizontalalignment='left',
@@ -220,51 +232,6 @@ class EnergyErrorHistogramGrid:
 
         return
 
-    def _annotate_stats(
-            self,
-            ax: plt.Axes,
-            ucc_deltas: np.ndarray,
-            color: str = "k",
-            label_prefix: str = "UCCSD",
-    ) -> None:
-        """
-        Annotate mean and median ΔE for UCCSD on a given axis (bottom row).
-        Draw vertical dashed/dotted lines and a text box.
-        """
-        data = np.asarray(ucc_deltas)
-        data = data[data > 0]
-        if data.size == 0:
-            return
-
-        mean_val = float(np.mean(data))
-        med_val = float(np.median(data))
-        min_val = float(np.nanmin(data))
-
-        # Vertical lines
-        ax.text(min_val, 10, r"v",
-                horizontalalignment='center',
-                verticalalignment='bottom',
-                fontsize="small")
-
-        # Annotate in mHa for readability
-        # mean_mha = mean_val * 1e3
-        # med_mha = med_val * 1e3
-        # text = (
-        #         rf"{label_prefix} $\mu \approx {mean_mha:.1f}$ mHa" + "\n" +
-        #         rf"median $\approx {med_mha:.1f}$ mHa"
-        # )
-        #
-        # # Place text in the upper-right corner of the axis
-        # ax.text(
-        #     0.98,
-        #     0.98,
-        #     text,
-        #     transform=ax.transAxes,
-        #     ha="right",
-        #     va="top",
-        #     fontsize="x-small",
-        #     bbox=dict(boxstyle="round", facecolor="white", alpha=0.8, edgecolor="none"),
-        # )
 
     # ---------- Public API ----------
 
@@ -303,21 +270,6 @@ class EnergyErrorHistogramGrid:
             bins=bins,
         )
 
-        for i in range(3):
-            labels = axes[i, 0].get_yticklabels()
-            axes[i, 0].set_yticklabels([rf"$1-10^{{{-l}}}$" for l, _ in enumerate(labels)])
-
-        # Add mean/median annotations on bottom row (tUPS-oo3-pp) for each geometry
-        # self._annotate_stats(
-        #     ax=axes[2, 0],
-        #     ucc_deltas=ucc_linear,
-        #     label_prefix="UCCSD (linear)",
-        # )
-        # self._annotate_stats(
-        #     ax=axes[2, 1],
-        #     ucc_deltas=ucc_triangular,
-        #     label_prefix="UCCSD (triangular)",
-        # )
 
         return fig, axes
 
