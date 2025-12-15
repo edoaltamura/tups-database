@@ -25,12 +25,39 @@ jobs:
             pip install -r requirements.txt
           fi
 
-      - name: Run unit tests and save report to /test
+      - name: Run unit tests per file and store reports
         run: |
-          mkdir -p test
-          # Ensure the job still fails if tests fail, but log is saved
-          set -o pipefail
-          python -m unittest discover -s test -p "test_*.py" 2>&1 | tee test/unittest_report.txt
+          mkdir -p test_reports
+          
+          # Track if any test fails
+          overall_status=0
+          
+          # Clear or create aggregate report
+          : > test_reports/ALL_TESTS.txt
+          
+          # Loop through each test file in /test
+          for file in test/test_*.py; do
+            fname=$(basename "$file")
+            report="test_reports/${fname%.py}.txt"
+          
+            echo "::group::Running $fname"
+            echo "===== Running $fname =====" | tee "$report" >> test_reports/ALL_TESTS.txt
+          
+            # Run only this test file
+            if ! python -m unittest "$file" 2>&1 | tee -a "$report"; then
+              echo "❌ FAILED: $fname" | tee -a "$report"
+              overall_status=1
+            else
+              echo "✅ PASSED: $fname" | tee -a "$report"
+            fi
+          
+            # Append to aggregate report
+            echo -e "\n===== END $fname =====\n" >> test_reports/ALL_TESTS.txt
+          
+            echo "::endgroup::"
+          done
+          
+          exit $overall_status
 
       - name: Upload test report artifact
         if: always()  # upload even if tests fail
