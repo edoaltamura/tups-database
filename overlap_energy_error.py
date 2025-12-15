@@ -29,7 +29,7 @@ def plot_data(ax, x, y, l):
         line = ax.plot(x, y, marker=',', ls='none')[0]
 
         if len(y) > 3:
-            sortkey = np.argsort(y)
+            sortkey = np.argsort(x)
             ax.scatter(x[sortkey][-3:], y[sortkey][-3:], marker=".", fc="none", ec=line.get_color())
             ax.scatter(x[sortkey][:3], y[sortkey][:3], marker=".", ec="none", fc=line.get_color(), label=fr"$L={l}$")
             print(f"\tWorst 3 overlaps:", 1 - y[sortkey][-3:])
