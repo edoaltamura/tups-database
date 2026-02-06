@@ -1,0 +1,36 @@
+! CHECKMIN
+! PATHSAMPLE input to create an initial database from OPTIM path.info for LJ38
+! For further details, see the PATHSAMPLE documentation
+
+! NEWCONNECTIONS 10 10 1
+! CONNECTIONS    1
+
+! CPUS           4
+! CYCLES 100000
+! SLURM
+! RUNLOCAL
+! EVCUT 1.0D-10
+NOFRQS
+
+COPYFILES qc_ucc_hamiltonian.dat qc_ucc_index.dat qc_ucc_initial.dat qc_ucc.dat
+EXEC           /Users/choyboy/softwarewales/OPTIM/builds/gfortran/OPTIM
+SYSTEM         QC
+NATOMS         105
+SEED           1
+PERTURB        2.5
+DIRECTION      AB
+TEMPERATURE    0.1
+! DEBUG
+EDIFFTOL  1.0D-10
+GEOMDIFFTOL  1.0D-10
+ITOL           10.1D0
+
+QCUCC
+QCORDER
+QC1            12 105
+CHECKPATHINFO
+
+ADDMIN min.data.info.H6
+! CONNECTREGION 1 2
+! EXTRACTMINFILE
+
