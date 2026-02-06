@@ -1,0 +1,3 @@
+[submodule "overlap_computation/AnsatzEvolve"]
+	path = overlap_computation/AnsatzEvolve
+	url = git@github.com:apu727/AnsatzEvolve.git

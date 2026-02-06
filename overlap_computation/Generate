@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+: "${DST_FOLDER:?DST_FOLDER is not set}"
+: "${CPPANSATZSYNTHPATH:?CPPANSATZSYNTHPATH is not set}"
+
+# Explicitly allowed base directories
+BASE_DIRS=(
+  "oo3/H6_linear"
+  "oo3/H6_triangular"
+  "pp/H6_linear"
+  "pp/H6_triangular"
+  "pp-oo3/H6_linear"
+  "pp-oo3/H6_triangular"
+  "standard/H6_linear"
+  "standard/H6_triangular"
+)
+
+# Explicitly allowed levels
+LEVELS=(L1 L2 L3 L4 L5 L6)
+
+# File rename mapping
+declare -A FILE_MAP=(
+  ["lowest"]="_Parameters.dat"
+  ["qc_ucc.dat"]="_Operators.dat"
+  ["qc_ucc_hamiltonian.dat"]="_Ham_Coeff.dat"
+  ["qc_ucc_index.dat"]="_Ham_Index.dat"
+  ["qc_ucc_initial.dat"]="_Initial.dat"
+  ["qc_ucc_order.dat"]="_Order.dat"
+  ["nuclear_energy.dat"]="_Nuclear_Energy.dat"
+)
+
+echo "Starting running"
+echo "DST root: $DST_FOLDER"
+echo
+
+for BASE in "${BASE_DIRS[@]}"; do
+  for L in "${LEVELS[@]}"; do
+    DST_LDIR="$DST_FOLDER/$BASE/$L"
+    DST_LOWEST="$DST_LDIR/"
+
+    if [[ ! -d "$DST_LDIR" ]]; then
+      echo "Skipping missing: $DST_LDIR"
+      continue
+    fi
+
+    echo "Processing: $BASE/$L"
+    
+    ${CPPANSATZSYNTHPATH} filepath ${DST_LOWEST} writeproperties NOverlap 10 NoHess NoHFPath
+
+    echo
+  done
+done
+
+echo "Done."
+
