@@ -66,14 +66,14 @@ configs_overlap = ["standard_", "oo3_", "pp-oo3_"]
 
 for i, (config_min, config_overlap) in enumerate(zip(configs_min, configs_overlap)):
     ax = axes[i, 0]
-    for l in range(1, 7):
+    for l in range(6, 0, -1):
         min_path = sys_lin.minima_by_stem(f"min_{config_min}H6_linear_2_L{l}")
         overlap_path = sys_lin.overlap_by_stem(f"overlap_{config_overlap}H6_linear_L{l}_State_0")
         x, y = get_data(min_path, overlap_path)
         plot_data(ax, x, y, l)
 
     ax = axes[i, 1]
-    for l in range(1, 7):
+    for l in range(6, 0, -1):
         min_path = sys_tri.minima_by_stem(f"min_{config_min}H6_triangular_2_L{l}")
         overlap_path = sys_tri.overlap_by_stem(f"overlap_{config_overlap}H6_triangular_L{l}_State_0")
         x, y = get_data(min_path, overlap_path)
