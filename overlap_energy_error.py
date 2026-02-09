@@ -26,7 +26,7 @@ def get_data(min_path, overlap_path):
 
 def plot_data(ax, x, y, l):
     try:
-        line = ax.plot(x, y, marker=',', ls='none')[0]
+        line = ax.plot(x, y, marker=',', ls='none', alpha=0.3)[0]
 
         if len(y) > 3:
             sortkey = np.argsort(x)
@@ -61,26 +61,26 @@ axes[2, 1].set_xlabel(r"$\delta E = E\,/\, E_{\mathrm{FCI}} - 1$")
 sys_lin = db.H6_linear
 sys_tri = db.H6_triangular
 
-configs = ["", "oo3_", "pp_oo3_"]
+configs_min = ["", "oo3_", "pp_oo3_"]
+configs_overlap = ["standard_", "oo3_", "pp-oo3_"]
 
-for i, config in enumerate(configs):
+for i, (config_min, config_overlap) in enumerate(zip(configs_min, configs_overlap)):
     ax = axes[i, 0]
     for l in range(1, 7):
-        min_path = sys_lin.minima_by_stem(f"min_{config}H6_linear_2_L{l}")
-        overlap_path = sys_lin.overlap_by_stem(f"overlap_{config}H6_linear_2_L{l}")
+        min_path = sys_lin.minima_by_stem(f"min_{config_min}H6_linear_2_L{l}")
+        overlap_path = sys_lin.overlap_by_stem(f"overlap_{config_overlap}H6_linear_L{l}_State_0")
         x, y = get_data(min_path, overlap_path)
         plot_data(ax, x, y, l)
 
-for i, config in enumerate(configs):
     ax = axes[i, 1]
     for l in range(1, 7):
-        min_path = sys_tri.minima_by_stem(f"min_{config}H6_triangular_2_L{l}")
-        overlap_path = sys_tri.overlap_by_stem(f"overlap_{config}H6_triangular_2_L{l}")
+        min_path = sys_tri.minima_by_stem(f"min_{config_min}H6_triangular_2_L{l}")
+        overlap_path = sys_tri.overlap_by_stem(f"overlap_{config_overlap}H6_triangular_L{l}_State_0")
         x, y = get_data(min_path, overlap_path)
         plot_data(ax, x, y, l)
 
 # Legends
-for i, config in enumerate(configs):
+for i, config in enumerate(configs_overlap):
     axes[i, 0].set_ylabel(r"$1 - \langle \Psi\,|\, \Psi_{\mathrm{FCI}} \rangle$")
 
     for j in range(2):
@@ -102,6 +102,13 @@ for i, config in enumerate(configs):
                 fontsize="medium",
                 transform=ax.transAxes)
 
+        ax.text(1e-3, 1e-4, r"$\propto \delta E$",
+                horizontalalignment='left',
+                verticalalignment='top',
+                fontsize="medium")
+
+        ax.plot([1e-4, 1e-2], [1e-5, 1e-3], color="lightgrey", ls='-', lw=2)
+
 path = Path(OUTPUT_PDF)
-fig.savefig(path.with_suffix(".pdf"))
+fig.savefig(path.with_suffix(".png"), dpi=200)
 plt.show()
