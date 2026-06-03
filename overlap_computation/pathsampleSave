@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+: "${SAVE_FOLDER:?SAVE_FOLDER is not set}"
+: "${DST_FOLDER:?DST_FOLDER is not set}"
+
+# Explicitly allowed base directories
+BASE_DIRS=(
+  "h6/oo"
+  "h6/pp"
+  "h6/pp_oo"
+  "h6/standard"
+  "h6/uccsd"
+  "n2/"
+  "n2/uccsd"
+)
+
+
+# Explicitly allowed levels
+LEVELS=(L1 L2 L3 L4 L5 L6)
+OVLPS=(0 1 2 3 4 5 6 7 8 9)
+
+echo "Starting copying"
+echo "DST root: $DST_FOLDER"
+echo "SAVE root: $SAVE_FOLDER"
+echo
+
+for BASE in "${BASE_DIRS[@]}"; do
+    for L in "${LEVELS[@]}"; do
+      SAVE_LDIR="${SAVE_FOLDER}/${BASE}/${L}/overlap_State"
+      DST_LDIR="${DST_FOLDER}/${BASE}/${L}"
+
+      if [[ ! -d "$DST_LDIR" ]]; then
+        echo "Skipping missing: $DST_LDIR"
+        continue
+      fi
+      mkdir -p "${SAVE_FOLDER}/${BASE}/${L}"
+
+      echo "Processing: $BASE/$L"
+      for OL in "${OVLPS[@]}"; do
+        \cp  -rf "${DST_LDIR}/_MagOfOverlapWithGroundState_${OL}.ColVeccsv"  "${SAVE_LDIR}_${OL}"
+      done
+
+      echo
+    done
+done
+
+echo "Done."
+

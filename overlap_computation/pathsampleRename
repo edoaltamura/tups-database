@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+: "${SRC_FOLDER:?SRC_FOLDER is not set}"
+: "${DST_FOLDER:?DST_FOLDER is not set}"
+
+# Explicitly allowed base directories
+BASE_DIRS=(
+  "h6/oo"
+  "h6/pp"
+  "h6/pp_oo"
+  "h6/standard"
+  "h6/uccsd"
+  "n2"
+  "n2/uccsd"
+)
+
+# Explicitly allowed levels
+LEVELS=(L1 L2 L3 L4)
+
+# File rename mapping
+declare -A FILE_MAP=(
+  ["lowest"]="_Parameters.dat"
+  ["qc_ucc.dat"]="_Operators.dat"
+  ["qc_ucc_hamiltonian.dat"]="_Ham_Coeff.dat"
+  ["qc_ucc_index.dat"]="_Ham_Index.dat"
+  ["qc_ucc_initial.dat"]="_Initial.dat"
+  ["qc_ucc_order.dat"]="_Order.dat"
+  ["nuclear_energy.dat"]="_Nuclear_Energy.dat"
+  ["extractedmin"]="_extractedmin"
+)
+
+echo "Starting symlinking"
+echo "SRC root: $SRC_FOLDER"
+echo "DST root: $DST_FOLDER"
+echo
+
+for BASE in "${BASE_DIRS[@]}"; do
+  for L in "${LEVELS[@]}"; do
+    SRC_LDIR="$SRC_FOLDER/$BASE/$L"
+    DST_LDIR="$DST_FOLDER/$BASE/$L"
+    DST_LOWEST="$DST_LDIR/"
+
+    if [[ ! -d "$SRC_LDIR" ]]; then
+      echo "Skipping missing: $SRC_LDIR"
+      continue
+    fi
+
+    echo "Processing: $BASE/$L"
+
+    mkdir -p "$DST_LOWEST"
+
+    for SRC_NAME in "${!FILE_MAP[@]}"; do
+      SRC_PATH="$SRC_LDIR/$SRC_NAME"
+      DST_PATH="$DST_LOWEST/${FILE_MAP[$SRC_NAME]}"
+
+      if [[ ! -e "$SRC_PATH" ]]; then
+        echo "missing: $SRC_NAME"
+        continue
+      fi
+
+      if [[ -e "$DST_PATH" ]]; then
+#        echo "dest exists: $DST_PATH"
+        continue
+      fi
+
+      ln -s "$SRC_PATH" "$DST_PATH"
+      echo "linked: ${FILE_MAP[$SRC_NAME]}"
+    done
+
+    echo
+  done
+done
+
+echo "Done."
+

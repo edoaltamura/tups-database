@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+: "${DST_FOLDER:?DST_FOLDER is not set}"
+: "${CPPANSATZSYNTHPATH:?CPPANSATZSYNTHPATH is not set}"
+
+# Explicitly allowed base directories
+BASE_DIRS=(
+  "h6/oo"
+  "h6/pp"
+  "h6/pp_oo"
+  "h6/standard"
+  "h6/uccsd"
+  "n2"
+  "n2/uccsd"
+)
+
+# Explicitly allowed levels
+LEVELS=(L1 L2 L3 L4 L5 L6)
+
+
+
+echo "Starting running"
+echo "DST root: $DST_FOLDER"
+echo
+
+for BASE in "${BASE_DIRS[@]}"; do
+  for L in "${LEVELS[@]}"; do
+    DST_LDIR="$DST_FOLDER/$BASE/$L"
+    DST_LOWEST="$DST_LDIR/"
+
+    if [[ ! -d "$DST_LDIR" ]]; then
+      echo "Skipping missing: $DST_LDIR"
+      continue
+    fi
+
+    echo "Processing: $BASE/$L"
+    
+    ${CPPANSATZSYNTHPATH} filepath ${DST_LOWEST} writeproperties NOverlap 10 NoHess NoHFPath loadExtractedMin
+
+    echo
+  done
+done
+
+echo "Done."
+
