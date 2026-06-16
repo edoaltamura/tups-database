@@ -18,7 +18,7 @@ BASE_DIRS=(
 
 
 # Explicitly allowed levels
-LEVELS=(L1 L2 L3 L4 L5 L6)
+LEVELS=("" L1 L2 L3 L4 L5 L6)
 OVLPS=(0 1 2 3 4 5 6 7 8 9)
 
 echo "Starting copying"
@@ -30,9 +30,8 @@ for BASE in "${BASE_DIRS[@]}"; do
     for L in "${LEVELS[@]}"; do
       SAVE_LDIR="${SAVE_FOLDER}/${BASE}/${L}/overlap_State"
       DST_LDIR="${DST_FOLDER}/${BASE}/${L}"
-
-      if [[ ! -d "$DST_LDIR" ]]; then
-        echo "Skipping missing: $DST_LDIR"
+      if [[ ! -d "$DST_LDIR" || ! -f "$DST_LDIR/_Initial.dat" ]]; then
+        echo "Skipping missing target or file in: $DST_LDIR"
         continue
       fi
       mkdir -p "${SAVE_FOLDER}/${BASE}/${L}"

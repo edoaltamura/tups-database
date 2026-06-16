@@ -17,7 +17,7 @@ BASE_DIRS=(
 )
 
 # Explicitly allowed levels
-LEVELS=(L1 L2 L3 L4 L5 L6)
+LEVELS=("" L1 L2 L3 L4 L5 L6)
 
 
 
@@ -29,9 +29,8 @@ for BASE in "${BASE_DIRS[@]}"; do
   for L in "${LEVELS[@]}"; do
     DST_LDIR="$DST_FOLDER/$BASE/$L"
     DST_LOWEST="$DST_LDIR/"
-
-    if [[ ! -d "$DST_LDIR" ]]; then
-      echo "Skipping missing: $DST_LDIR"
+    if [[ ! -d "$DST_LDIR" || ! -f "$DST_LDIR/_Initial.dat" ]]; then
+      echo "Skipping missing target or file in: $DST_LDIR"
       continue
     fi
 
