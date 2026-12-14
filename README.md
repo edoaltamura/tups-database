@@ -1,9 +1,3 @@
-[![Python unit tests](https://github.com/edoaltamura/tups-database/actions/workflows/python-tests.yml/badge.svg)](https://github.com/edoaltamura/tups-database/actions/workflows/python-tests.yml)
+This repository outlines the data used for the main figures in the paper "Quantum solution landscapes of tiled unitary product states". The full data for the PATHSAMPLE minima can be found in the following Zenodo repository:
 
-GitHub actions automatically check for mismatching shapes between GMIN output and 
-overlaps, and the shield above reads "passing" if the shapes match. Checks are automatically 
-triggered by pushing a commit to `main`.
-
-# Todo
-- [ ] Check the FCI and NR energies of N2
-- [ ] Some minima and overlaps still have mismatching shapes, see above CI output 
+https://zenodo.org/records/25172478
